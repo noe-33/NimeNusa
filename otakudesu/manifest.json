@@ -6,7 +6,7 @@
   "manifestURI": "https://raw.githubusercontent.com/noe-33/NimeNusa/main/otakudesu/manifest.json",
   "language": "javascript",
   "type": "onlinestream-provider",
-  "author": "noe-33",
+  "author": "noe",
   "lang": "id",
   "payloadURI": "https://raw.githubusercontent.com/noe-33/NimeNusa/main/otakudesu/provider.js"
 }
