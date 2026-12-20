@@ -1,0 +1,12 @@
+{
+  "id": "otakudesu",
+  "name": "OtakuDesu",
+  "description": "Online streaming provider untuk otakudesu.show (Sub Indo)",
+  "version": "1.0.0",
+  "manifestURI": "https://raw.githubusercontent.com/noe-33/otaku-desu-seamine/main/otakudesu/manifest.json",
+  "language": "javascript",
+  "type": "onlinestream-provider",
+  "author": "noe-33",
+  "lang": "id",
+  "payloadURI": "https://raw.githubusercontent.com/noe-33/otaku-desu-seamine/main/otakudesu/provider.js"
+}
