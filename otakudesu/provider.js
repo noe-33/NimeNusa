@@ -90,25 +90,74 @@ class Provider {
     // ---------- search & episode ----------
 
     // Cari anime. Pola URL search WordPress: /?s=...&post_type=anime
+    // Buang penanda season/part dari judul
+    stripSeason(t) {
+        return t
+            .replace(/\b\d+(st|nd|rd|th)\s+season\b/gi, " ")
+            .replace(/\bseason\s*\d+\b/gi, " ")
+            .replace(/\b(part|cour)\s*\d+\b/gi, " ")
+            .replace(/\bs\d+(p\d+)?\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+    }
+
+    // Susun daftar kata kunci pencarian, dari yang paling spesifik ke yang longgar
+    buildQueries(opts) {
+        const titles = [opts.media.romajiTitle, opts.media.englishTitle, opts.query].filter(Boolean)
+        const out = []
+        const add = (s) => {
+            s = (s || "").replace(/[:!?"'()]/g, " ").replace(/\s+/g, " ").trim()
+            if (s.length >= 2 && !out.some(x => x.toLowerCase() === s.toLowerCase())) out.push(s)
+        }
+        for (const t of titles) {
+            add(t)
+            add(t.replace(/\b(\d+)(st|nd|rd|th)\s+season\b/gi, "Season $1"))
+        }
+        for (const t of titles) {
+            const base = this.stripSeason(t)
+            add(base)
+            add(base.split(" ").slice(0, 4).join(" "))
+        }
+        return out
+    }
+
     async search(opts) {
-        const q = opts.media.romajiTitle || opts.query
-        const html = await this.get(`${this.base}/?s=${encodeURIComponent(q)}&post_type=anime`)
-        const doc = LoadDoc(html)
+        const queries = this.buildQueries(opts)
+        const baseWords = this.stripSeason(opts.media.romajiTitle || opts.query)
+            .toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3)
+        const need = Math.min(2, baseWords.length)
         const results = []
 
-        doc("a[href*='/anime/']").each((i, el) => {
-            const href = el.attr("href")
-            if (!href || href.replace(/\/$/, "").endsWith("/anime")) return
-            const title = (el.text() || el.attr("title") || "").trim()
-            if (!title) return
-            if (results.some(r => r.url === href)) return
-            results.push({
-                id: href.replace(/\/$/, "").split("/").pop(),
-                url: href,
-                title: title.replace(/\s*Subtitle Indonesia$/i, ""),
-                subOrDub: "sub",
+        for (const q of queries) {
+            let html
+            try {
+                html = await this.get(`${this.base}/?s=${encodeURIComponent(q)}&post_type=anime`)
+            } catch (e) { continue }
+            const doc = LoadDoc(html)
+
+            doc("a[href*='/anime/']").each((i, el) => {
+                const href = el.attr("href")
+                if (!href || href.replace(/\/$/, "").endsWith("/anime")) return
+                const title = (el.text() || el.attr("title") || "").trim()
+                if (!title) return
+                if (results.some(r => r.url === href)) return
+
+                // Buang hasil yang tidak nyambung (misalnya rekomendasi di sidebar)
+                const low = title.toLowerCase()
+                const hit = baseWords.filter(w => low.includes(w)).length
+                if (need > 0 && hit < need) return
+
+                results.push({
+                    id: href.replace(/\/$/, "").split("/").pop(),
+                    url: href,
+                    title: title.replace(/\s*Subtitle Indonesia$/i, ""),
+                    subOrDub: "sub",
+                })
             })
-        })
+
+            // Berhenti begitu ada hasil yang nyambung
+            if (results.length) break
+        }
         return results
     }
 
@@ -138,9 +187,26 @@ class Provider {
 
     // ---------- server video ----------
 
+    // Coba server yang dipilih dulu. Kalau gagal, otomatis coba server lain
+    // supaya Seanime tidak langsung pindah ke provider lain.
     async findEpisodeServer(episode, server) {
-        if (server === "desustream") return await this.defaultServer(episode, server)
-        return await this.mirrorServer(episode, server)
+        const all = ["desustream"].concat(this.mirrors)
+        const order = [server].concat(all.filter(s => s !== server))
+        let lastErr = null
+
+        for (const s of order) {
+            try {
+                const r = s === "desustream"
+                    ? await this.defaultServer(episode, s)
+                    : await this.mirrorServer(episode, s)
+                r.server = server
+                return r
+            } catch (e) {
+                lastErr = e
+                if (typeof console !== "undefined") console.log(`[otakudesu] server ${s} gagal: ${e}`)
+            }
+        }
+        throw new Error("semua server gagal. Error terakhir: " + lastErr)
     }
 
     // Player default di halaman episode (iframe desustream)
