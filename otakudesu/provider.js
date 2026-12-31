@@ -118,6 +118,13 @@ class Provider {
             add(base)
             add(base.split(" ").slice(0, 4).join(" "))
         }
+        // Situs sering memakai judul pendek: ambil bagian sebelum ":" dan variasi tanpa simbol "×"
+        for (const t of titles) {
+            const head = t.split(":")[0]
+            add(head)
+            add(head.replace(/[×x]/g, " "))
+            add(this.stripSeason(head))
+        }
         return out
     }
 
