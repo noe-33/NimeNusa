@@ -1,12 +1,14 @@
 {
-  "id": "nimenusa",
+  "id": "otakudesu",
   "name": "NimeNusa",
-  "description": "NimeNusa - Anime Streaming Subtitle Indonesia",
-  "version": "1.2.0",
-  "manifestURI": "https://raw.githubusercontent.com/noe-33/NimeNusa/main/otakudesu/manifest.json",
+  "description": "NimeNusa: nonton anime sub Indo, update cepat dan banyak server",
+  "version": "1.2.1",
+  "manifestURI": "https://raw.githubusercontent.com/noe-33/otaku-desu-seamine/main/otakudesu/manifest.json",
   "language": "javascript",
   "type": "onlinestream-provider",
   "author": "noe-33",
   "lang": "id",
-  "payloadURI": "https://raw.githubusercontent.com/noe-33/NimeNusa/main/otakudesu/provider.js"
+  "icon": "https://raw.githubusercontent.com/noe-33/otaku-desu-seamine/main/assets/logo.png",
+  "website": "https://github.com/noe-33/otaku-desu-seamine",
+  "payloadURI": "https://raw.githubusercontent.com/noe-33/otaku-desu-seamine/main/otakudesu/provider.js"
 }
